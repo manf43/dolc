@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>윤하린의 빌런노트</title>
+    <!-- 나눔손글씨 붓체, 펜체 구글 폰트 불러오기 -->
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Nanum+Brush+Script&family=Nanum+Pen+Script&display=swap');
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: #dcd6cd;
+            background-image: radial-gradient(#bfb7ad 15%, transparent 15%), radial-gradient(#bfb7ad 15%, transparent 15%);
+            background-size: 20px 20px;
+            background-position: 0 0, 10px 10px;
+            padding: 50px 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* 로딩 화면 스타일 */
+        #loadingScreen {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background-color: #dcd6cd;
+            background-image: radial-gradient(#bfb7ad 15%, transparent 15%), radial-gradient(#bfb7ad 15%, transparent 15%);
+            background-size: 20px 20px;
+            background-position: 0 0, 10px 10px;
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            transition: opacity 0.5s ease;
+        }
+
+        #loadingScreen h1 {
+            font-family: 'Nanum Brush Script', cursive;
+            font-size: 5rem;
+            color: #2b3a4a;
+            margin-bottom: 20px;
+            transform: rotate(-2deg);
+        }
+
+        #loadingText {
+            font-family: 'Nanum Pen Script', cursive;
+            font-size: 2rem;
+            color: #4a5d6e;
+            margin-bottom: 30px;
+        }
+
+        #startBtn {
+            font-family: 'Nanum Pen Script', cursive;
+            font-size: 2.5rem;
+            padding: 10px 40px;
+            background-color: #4a5d6e;
+            color: #fff;
+            border: 2px dashed #fff;
+            border-radius: 8px;
+            cursor: pointer;
+            display: none; /* 로딩 완료 후 표시 */
+            transform: rotate(1deg);
+            transition: transform 0.2s ease;
+        }
+
+        #startBtn:hover {
+            transform: scale(1.1) rotate(-1deg);
+            background-color: #2b3a4a;
+        }
+
+        /* 공책 본체 디자인 */
+        .notebook {
+            background-color: #fcfbfa;
+            width: 100%;
+            max-width: 850px;
+            min-height: 90vh;
+            box-shadow: 2px 4px 15px rgba(0, 0, 0, 0.3), -2px 0px 10px rgba(0,0,0,0.1);
+            position: relative;
+            background-image: linear-gradient(#e1effa 1px, transparent 1px);
+            background-size: 100% 32px;
+            padding: 40px 40px 40px 120px; 
+            border-radius: 4px;
+        }
+
+        /* 왼쪽 빨간색 세로 마진선 */
+        .notebook::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 95px;
+            width: 2px;
+            height: 100%;
+            background-color: #ff8585;
+            border-right: 1px solid #ffaaaa;
+        }
+
+        /* 공책 스프링 구멍 데코 (좌측 끝) */
+        .notebook-holes {
+            position: absolute;
+            left: 25px;
+            top: 0;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-around;
+            padding: 20px 0;
+            z-index: 2;
+        }
+        .hole {
+            width: 16px;
+            height: 16px;
+            background-color: #dcd6cd;
+            border-radius: 50%;
+            box-shadow: inset 1px 1px 3px rgba(0,0,0,0.4);
+        }
+
+        /* 타이틀 스타일 */
+        header h1 {
+            font-family: 'Nanum Brush Script', cursive;
+            font-size: 3.5rem;
+            color: #2b3a4a;
+            margin-bottom: 10px;
+            text-align: center;
+            transform: rotate(-1deg);
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.1);
+        }
+
+        /* 브금 & 메뉴/필터 버튼 스타일 */
+        .top-controls {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 40px;
+        }
+
+        .filter-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            font-family: 'Nanum Pen Script', cursive;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            background: transparent;
+            border: 2px dashed #4a5d6e;
+            padding: 5px 20px;
+            font-size: 1.6rem;
+            cursor: pointer;
+            font-family: 'Nanum Pen Script', cursive;
+            color: #4a5d6e;
+            transition: all 0.2s ease;
+            transform: rotate(1deg);
+        }
+
+        .btn:nth-child(even) { transform: rotate(-1.5deg); }
+        .btn:hover, .btn.active {
+            background-color: #4a5d6e;
+            color: #fcfbfa;
+            border-style: solid;
+            transform: scale(1.05);
+        }
+
+        #bgmBtn {
+            border-color: #ff8585;
+            color: #d15656;
+            font-size: 1.5rem;
+        }
+        #bgmBtn.playing {
+            background-color: #ff8585;
+            color: #fff;
+            border-style: solid;
+        }
+
+        /* 캐릭터 리스트 그리드 */
+        .character-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 30px;
+            font-family: 'Nanum Pen Script', cursive;
+        }
+
+        /* 캐릭터 카드 스타일 */
+        .card {
+            background: rgba(255, 255, 255, 0.7);
+            border: 1px solid #e0dbd5;
+            box-shadow: 2px 2px 5px rgba(0,0,0,0.05);
+            padding: 15px;
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            border-radius: 4px;
+            transition: opacity 0.4s ease, transform 0.2s ease, box-shadow 0.2s ease;
+            transform: rotate(0.5deg);
+            cursor: pointer; 
+        }
+
+        .card:nth-child(even) { transform: rotate(-0.5deg); }
+        .card:hover {
+            transform: scale(1.03) translateY(-3px) rotate(0deg);
+            box-shadow: 4px 6px 12px rgba(0,0,0,0.15);
+            background: #fff;
+        }
+
+        /* 캐릭터 이미지 스타일 */
+        .char-img {
+            width: 90px;
+            height: 110px;
+            object-fit: cover;
+            border: 3px solid #fff;
+            box-shadow: 1px 2px 5px rgba(0,0,0,0.2);
+            background-color: #eee;
+        }
+
+        /* 캐릭터 정보 스타일 */
+        .char-info {
+            font-size: 1.45rem;
+            line-height: 1.4;
+            color: #333;
+        }
+        .char-info .name {
+            font-size: 1.8rem;
+            font-weight: bold;
+            color: #1b2d3d;
+            border-bottom: 2px dotted #999;
+            margin-bottom: 5px;
+            display: inline-block;
+        }
+        .info-item span { color: #666; font-size: 1.2rem; margin-right: 5px; }
+        .hide { display: none !important; }
+
+        /* TMI 모달(팝업) 스타일 - 더 크게 수정 */
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(0,0,0,0.6);
+            display: none; 
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        .modal-overlay.show { display: flex; }
+        
+        .modal-content {
+            background: #fffbe6; 
+            padding: 40px; /* 패딩 증가 */
+            border-radius: 4px;
+            box-shadow: 5px 5px 25px rgba(0,0,0,0.4);
+            max-width: 550px; /* 최대 가로 길이 증가 */
+            width: 95%;
+            text-align: center;
+            font-family: 'Nanum Pen Script', cursive;
+            position: relative;
+            transform: rotate(-1deg);
+        }
+        
+        .close-btn {
+            position: absolute;
+            top: 10px; right: 20px;
+            font-size: 3rem; /* 닫기 버튼 크기 증가 */
+            cursor: pointer;
+            color: #999;
+        }
+        .close-btn:hover { color: #333; }
+
+        .modal-img {
+            width: 250px; /* 이미지 크기 증가 */
+            height: 300px; /* 이미지 크기 증가 */
+            object-fit: cover;
+            border: 10px solid #fff;
+            border-bottom: 35px solid #fff;
+            box-shadow: 2px 2px 10px rgba(0,0,0,0.3);
+            margin-bottom: 20px;
+            background-color: #eee;
+            transform: rotate(2deg);
+        }
+
+        .modal-name {
+            font-size: 3.5rem; /* 이름 크기 대폭 증가 */
+            color: #1b2d3d;
+            margin-bottom: 15px;
+            border-bottom: 3px dashed #ccc;
+            padding-bottom: 5px;
+            display: inline-block;
+        }
+
+        .modal-tmi {
+            font-size: 2rem; /* TMI 글자 크기 증가 */
+            color: #222;
+            line-height: 1.6;
+            text-align: left;
+            padding: 15px 20px;
+            background: rgba(255,255,255,0.6);
+            border-radius: 8px;
+            border: 1px solid #ebdcb8;
+        }
+        .modal-tmi-title {
+            font-size: 2.2rem; /* TMI 제목 크기 증가 */
+            font-weight: bold;
+            color: #d15656;
+            display: block;
+            margin-bottom: 8px;
+        }
+    </style>
+</head>
+<body>
+
+<!-- 로딩 화면 -->
+<div id="loadingScreen">
+    <h1>📝 윤하린의 빌런노트</h1>
+    <p id="loadingText">노트를 펼치는 중입니다...</p>
+    <button id="startBtn" onclick="startGame()">확인 (노트 펴기)</button>
+</div>
+
+<!-- 오디오 파일 -->
+<audio id="bgmAudio" loop>
+    <source src="convi.mp3" type="audio/mpeg">
+</audio>
+
+<div class="notebook">
+    <!-- 왼쪽 공책 구멍 데코 -->
+    <div class="notebook-holes">
+        <div class="hole"></div><div class="hole"></div><div class="hole"></div>
+        <div class="hole"></div><div class="hole"></div><div class="hole"></div>
+        <div class="hole"></div><div class="hole"></div><div class="hole"></div>
+        <div class="hole"></div><div class="hole"></div><div class="hole"></div>
+    </div>
+
+    <header>
+        <h1>알바생 윤하린의 빌런노트 📝</h1>
+    </header>
+
+    <div class="top-controls">
+        <!-- BGM 버튼 -->
+        <button id="bgmBtn" class="btn" onclick="toggleBGM()">🎵 BGM 재생하기</button>
+
+        <!-- 분류 버튼 -->
+        <div class="filter-buttons">
+            <button class="btn active" onclick="filterCategory('all', this)">📋 전체보기</button>
+            <button class="btn" onclick="filterCategory('staff', this)">🏪 직원</button>
+            <button class="btn" onclick="filterCategory('customer', this)">🙋 일반손님</button>
+            <button class="btn" onclick="filterCategory('villain', this)">👿 빌런(진상)</button>
+        </div>
+    </div>
+
+    <!-- 캐릭터 목록 -->
+    <main class="character-container" id="characterContainer"></main>
+</div>
+
+<!-- TMI 상세정보 모달(팝업) 창 -->
+<div class="modal-overlay" id="tmiModal" onclick="closeModal(event)">
+    <div class="modal-content" onclick="event.stopPropagation()">
+        <span class="close-btn" onclick="closeModal(event)">&times;</span>
+        <img src="" alt="사진" class="modal-img" id="modalImg">
+        <br>
+        <div class="modal-name" id="modalName">이름</div>
+        <div class="modal-tmi">
+            <span class="modal-tmi-title">💡 TMI (Too Much Information)</span>
+            <span id="modalTmiText">여기에 TMI 내용이 들어갑니다.</span>
+        </div>
+    </div>
+</div>
+
+<script>
+    // 캐릭터 데이터 배열
+    const characters = [
+        { category: 'staff', name: '김돌쇠', age: '33', job: '편의점 사장', personality: '모든게 귀찮음 + 츤데레', tmi: '윤하린에게 맨날 놀림당함, 짜증나면 한숨 쉼, 담배 안핌.', img: 'https://raw.githubusercontent.com/manf43/imggg/refs/heads/main/1.png' },
+        { category: 'staff', name: '윤하린', age: '23', job: '편의점 알바생(대학생)', personality: '메스가키, 깐족거림', tmi: '신입을 많이 놀리지만 잘 도와줌, 경영학과', img: 'https://raw.githubusercontent.com/manf43/imggg/refs/heads/main/2.png' },
+        { category: 'customer', name: '루네', age: '알 수 없음', job: '무직', personality: '착함 + 차분함', tmi: '은은한 바다냄새, 부끄러움이 많음, 꿈에서 넘어온 존재이기에 물건에 대한 지식이나 사회 개념이 없음, 주로 심부름 건으로 옴, 문학표현 자주 사용', img: 'https://raw.githubusercontent.com/manf43/imggg/refs/heads/main/15.png' },
+        { category: 'customer', name: '강철용', age: '24', job: '헬스장 트레이너', personality: '매우 순박함', tmi: '햄버거를 매우 좋아함(항상 들고있음), 머리에 운동밖에 없음, \'~슴돠\', \'~까?\'체 사용', img: 'https://raw.githubusercontent.com/manf43/imggg/refs/heads/main/16.png' },
+        { category: 'customer', name: '나음침', age: '23', job: '대학생', personality: '소심함 + 음침함 + 착함', tmi: '손을 모으고 있음, 겁이 많음, 부끄러움 많음, 윤하린과 같은 대학교(같은과), 기어들어가는 말투', img: 'https://raw.githubusercontent.com/manf43/imggg/refs/heads/main/17.png' },
+        { category: 'customer', name: '김유라', age: '18', job: '고등학생', personality: '명랑함 + 장난기 많음', tmi: '고등학교 2학년, 백화진 친구', img: 'https://raw.githubusercontent.com/manf43/imggg/refs/heads/main/18.png' },
+        { category: 'customer', name: '백화진', age: '18', job: '고등학생', personality: '착함 + 순진함', tmi: '고등학교 2학년, 김유라 친구, 허당끼있음, 조폭인 친누나가 있음(이름: 백화랑), 180 후반, 살짝 소심함', img: 'https://raw.githubusercontent.com/manf43/imggg/refs/heads/main/19.png' },
+        { category: 'villain', name: '김나비', age: '21', job: '무직', personality: '활발함 + 얄미움', tmi: '과거엔 길고양이였다가 사람으로 변함, 참치캔만 노려서 훔쳐감, 얄밉게 욕설만 따라함, \'먀오\' 만 사용함', img: 'https://raw.githubusercontent.com/manf43/imggg/refs/heads/main/3.png' },
+        { category: 'villain', name: '존슨', age: '34', job: '인플루언서', personality: '무뚝뚝함', tmi: '미국인, 핑크색을 광적으로 좋아함, 딸기우유를 요구함, 한국어 잘 못함, \'boy.\' or \'girl.\' 자주 사용, 풀네임: 안드레 존슨, 미국 특전사 출신, 4만 팔로워, 항상 하트모양 요술봉을 들고다님.', img: 'https://raw.githubusercontent.com/manf43/imggg/refs/heads/main/13.png' },
+        { category: 'villain', name: '새나라', age: '24', job: '무직', personality: '공손함 + 광적임', tmi: '자칭 \'오르델리아\'라는 신의 추종자임, 전단지를 들고다님, 사이비임, 분노 시 무표정으로 노려봄', img: 'https://raw.githubusercontent.com/manf43/imggg/refs/heads/main/8.png' },
+        { category: 'villain', name: '오숙자', age: '55', job: '무직', personality: '무례함 + 오만함', tmi: '부잣집 사모님임, 남을 깔봄', img: 'https://raw.githubusercontent.com/manf43/imggg/refs/heads/main/12.png' },
+        { category: 'villain', name: '김마루', age: '12', job: '초등학생', personality: '얄미움 + 까칠', tmi: '유도 검은띠, 진상 부리는게 취미임, 버릇없음', img: 'https://raw.githubusercontent.com/manf43/imggg/refs/heads/main/9.png' },
+        { category: 'villain', name: '병길천', age: '64', job: '무직', personality: '오만함', tmi: '\'이놈이..?!\'or\'이년이?!?!\'사용, 담배(에쎄 수)로 갑질함, 손님이 왕이라고 생각함, 나이가 신분이라고 생각함, 삿대질을 함.', img: 'https://raw.githubusercontent.com/manf43/imggg/refs/heads/main/10.png' },
+        { category: 'villain', name: '방매화', age: '최소 200살', job: '무직', personality: '매우 소심함 + 허당끼', tmi: '\'흐에에..\' 사용, 밤에만 등장, 처녀귀신임, 놀래키는 것을 매일 실패함, 부끄러움이 많음, 조선시대 사람', img: 'https://raw.githubusercontent.com/manf43/imggg/refs/heads/main/4.png' },
+        { category: 'villain', name: '발레리야', age: '22', job: '유학생', personality: '차가움 + 싸가지없음', tmi: '욕할 때 러시아어 사용, 물건을 던지듯 내려놓음, 풀네임: 발레리야 페트로바', img: 'https://raw.githubusercontent.com/manf43/imggg/refs/heads/main/14.png' },
+        { category: 'villain', name: '장주희', age: '21', job: '인플루언서', personality: '얄미움 + 능글맞음', tmi: '인스타 20만 팔로워, 얄미운 짓만 함.', img: 'https://raw.githubusercontent.com/manf43/imggg/refs/heads/main/5.png' },
+        { category: 'villain', name: '신문어', age: '30', job: '스트리머', personality: '과격함 + 멍청함', tmi: '3만 팔로워 스트리머, 정신나간 기행을 하는 콘텐츠로 진상을 부림(예:알바생 면전에다 손가락욕 하기), \'행님덜\' or \'누님덜\' 사용', img: 'https://raw.githubusercontent.com/manf43/imggg/refs/heads/main/6.png' },
+        { category: 'villain', name: '우주인', age: '25', job: '행위예술가', personality: '장난기 많음', tmi: '자신이 우주인이라는 컨셉에 사로잡힘, \'삐로로?\', \'빵상?\' 등 외계어를 가끔 사용, 인간의 문명은 미개하다면서 진상부림.', img: 'https://raw.githubusercontent.com/manf43/imggg/refs/heads/main/7.png' },
+        { category: 'villain', name: '나백원', age: '27', job: '도서관 사서', personality: '온화함 + 착함', tmi: '계산 시 무조건 동전으로만 계산함(카드 or 지폐 안씀), 무슨 말을 하던 동전만 사용, 소설책 추천해줌, 화나도 미소를 지음', img: 'https://raw.githubusercontent.com/manf43/imggg/refs/heads/main/11.png' }
+    ];
+
+    const container = document.getElementById('characterContainer');
+    let audioCtx = null; // 오디오 컨텍스트 전역 변수
+    const bgmAudio = document.getElementById('bgmAudio');
+    const bgmBtn = document.getElementById('bgmBtn');
+    let isPlaying = false;
+    
+    // 캐릭터 카드 렌더링
+    function renderCharacters() {
+        characters.forEach((char, index) => {
+            const card = document.createElement('div');
+            card.classList.add('card');
+            card.setAttribute('data-category', char.category);
+            
+            // 클릭 이벤트 추가 (모달 띄우기)
+            card.onclick = () => openModal(index);
+            
+            card.innerHTML = `
+                <img src="${char.img}" alt="${char.name}" class="char-img" onerror="this.src='https://via.placeholder.com/90x110?text=No+Image'">
+                <div class="char-info">
+                    <div class="name">${char.name}</div>
+                    <div class="info-item"><span>나이:</span> ${char.age}</div>
+                    <div class="info-item"><span>직업:</span> ${char.job}</div>
+                    <div class="info-item"><span>성격:</span> ${char.personality}</div>
+                    <div style="font-size: 1.1rem; color: #d15656; margin-top: 5px; font-weight: bold;">(클릭해서 TMI 보기 👆)</div>
+                </div>
+            `;
+            container.appendChild(card);
+        });
+    }
+
+    // 초기 로딩 로직
+    window.onload = () => {
+        renderCharacters(); // 뒷배경에 카드 미리 렌더링
+        
+        // 1.2초 뒤 로딩 완료 텍스트 및 확인 버튼 표시
+        setTimeout(() => {
+            document.getElementById('loadingText').textContent = "노트 준비 완료!";
+            document.getElementById('startBtn').style.display = 'block';
+        }, 1200);
+    };
+
+    // 확인 버튼 눌렀을 때 실행되는 함수 (로딩창 숨기기 + 브금 자동 재생)
+    function startGame() {
+        // Audio Context 초기화 (브라우저 정책 우회용)
+        if (!audioCtx) {
+            const AudioContext = window.AudioContext || window.webkitAudioContext;
+            if (AudioContext) audioCtx = new AudioContext();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+            audioCtx.resume();
+        }
+
+        // 로딩창 페이드아웃 효과
+        const loadingScreen = document.getElementById('loadingScreen');
+        loadingScreen.style.opacity = '0';
+        setTimeout(() => {
+            loadingScreen.style.display = 'none';
+        }, 500);
+
+        // BGM 자동 재생 시작
+        bgmAudio.volume = 0.3; // 볼륨 30% 설정
+        bgmAudio.play().catch(e => console.log("BGM 재생 실패:", e));
+        isPlaying = true;
+        bgmBtn.textContent = '⏸ BGM 멈추기';
+        bgmBtn.classList.add('playing');
+        
+        // 종이 효과음 한 번 재생
+        playPaperSound();
+    }
+
+    // 모달창 열기 함수
+    function openModal(index) {
+        const char = characters[index];
+        playPaperSound(); // 종이 소리
+        
+        document.getElementById('modalImg').src = char.img;
+        document.getElementById('modalName').textContent = char.name;
+        document.getElementById('modalTmiText').textContent = char.tmi;
+        
+        document.getElementById('tmiModal').classList.add('show');
+    }
+
+    // 모달창 닫기 함수
+    function closeModal(event) {
+        if(event) event.stopPropagation(); // 이벤트 버블링 방지
+        document.getElementById('tmiModal').classList.remove('show');
+    }
+
+    // 배경음악(BGM) 제어
+    function toggleBGM() {
+        if (isPlaying) {
+            bgmAudio.pause();
+            bgmBtn.textContent = '🎵 BGM 재생하기';
+            bgmBtn.classList.remove('playing');
+        } else {
+            bgmAudio.volume = 0.3; 
+            bgmAudio.play();
+            bgmBtn.textContent = '⏸ BGM 멈추기';
+            bgmBtn.classList.add('playing');
+        }
+        isPlaying = !isPlaying;
+    }
+
+    // Web Audio API를 이용한 '사각거리는 종이/노트 넘기는 소리' 합성 함수
+    function playPaperSound() {
+        try {
+            if (!audioCtx) {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                if (!AudioContext) return;
+                audioCtx = new AudioContext();
+            }
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+
+            const bufferSize = audioCtx.sampleRate * 0.12; 
+            const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+            const data = buffer.getChannelData(0);
+            
+            for (let i = 0; i < bufferSize; i++) {
+                data[i] = Math.random() * 2 - 1;
+            }
+
+            const noise = audioCtx.createBufferSource();
+            noise.buffer = buffer;
+            const filter = audioCtx.createBiquadFilter();
+            filter.type = 'highpass';
+            filter.frequency.value = 2500;
+            const lpFilter = audioCtx.createBiquadFilter();
+            lpFilter.type = 'lowpass';
+            lpFilter.frequency.value = 8000;
+            const gain = audioCtx.createGain();
+            gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.11); 
+
+            noise.connect(filter);
+            filter.connect(lpFilter);
+            lpFilter.connect(gain);
+            gain.connect(audioCtx.destination);
+            noise.start();
+        } catch (e) {
+            console.log("종이 효과음 재생 오류:", e);
+        }
+    }
+
+    // 카테고리 필터링 기능
+    function filterCategory(category, buttonElement) {
+        playPaperSound();
+        const buttons = document.querySelectorAll('.filter-buttons .btn');
+        buttons.forEach(btn => btn.classList.remove('active'));
+        buttonElement.classList.add('active');
+
+        const cards = document.querySelectorAll('.card');
+        cards.forEach(card => {
+            const cardCategory = card.getAttribute('data-category');
+            if (category === 'all' || cardCategory === category) {
+                card.classList.remove('hide');
+            } else {
+                card.classList.add('hide');
+            }
+        });
+    }
+</script>
+</body>
+</html>
